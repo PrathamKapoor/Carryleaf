@@ -5,12 +5,29 @@ import json
 import os
 from pathlib import Path
 import secrets
+import hmac
+import hashlib
+import base64
+import time
+from practice import question,grade
+from agents import execute
 from urllib.parse import urlsplit
 from carry import Book, Conflict, LANG, extract
 
 ROOT = Path(__file__).resolve().parent
 def create_server(path, port=0, identities=None):
     book=Book(path)
+    signing=secrets.token_bytes(32)
+    def receipt(payload):
+        body=base64.urlsafe_b64encode(json.dumps(payload,separators=(",",":")).encode()).decode()
+        return body+'.'+hmac.new(signing,body.encode(),hashlib.sha256).hexdigest()
+    def verify(token,owner):
+        if not isinstance(token,str) or len(token)>4096:raise ValueError()
+        body,mac=token.split('.')
+        if not hmac.compare_digest(mac,hmac.new(signing,body.encode(),hashlib.sha256).hexdigest()):raise ValueError()
+        payload=json.loads(base64.urlsafe_b64decode(body))
+        if payload['owner']!=owner or payload['expires']<time.time():raise ValueError()
+        return payload
     keys=identities or {secrets.token_urlsafe(32):('demo',r) for r in ('owner','tutor','planner')}
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args): pass
@@ -50,9 +67,10 @@ def create_server(path, port=0, identities=None):
                 b=json.loads(self.rfile.read(length))
                 if not isinstance(b,dict):raise ValueError()
                 route=urlsplit(self.path).path
-                if route=='/api/context':
+                if route in ('/api/context','/api/agent'):
                     if auth=='owner': return self.respond(403,{'error':'Use a recipient credential'})
-                    result=book.packet(owner,auth,b['task'],b.get('budget',128),b.get('once'))
+                    result=book.packet(owner,auth,b['task'],b.get('budget',128),b.get('once'),grant=b.get('grant'))
+                    if route=='/api/agent':result=dict(packet=result,output=execute(auth,b['task'],result))
                 else:
                     if auth!='owner':return self.respond(403,{'error':'Owner required'})
                     if route=='/api/state':result=book.state(owner)
@@ -61,8 +79,31 @@ def create_server(path, port=0, identities=None):
                         result=extract(b['text'])
                     elif route=='/api/change':
                         book.change(owner,b['op'],b['field'],b['rev'],b.get('value'),b.get('role'));result=book.state(owner)
-                    elif route in ('/api/preview','/api/run'):
-                        result=book.packet(owner,b['role'],b['task'],b.get('budget',128),b.get('once'),preview=route.endswith('preview'))
+                    elif route=='/api/export':result=book.export_memory(owner)
+                    elif route=='/api/import':result=book.import_candidates(owner,b['data'])
+                    elif route=='/api/grant-once':result=book.issue_once(owner,b['field'],b['role'],b['topic'],b['rev'])
+                    elif route=='/api/cancel-once':result=book.cancel_once(owner,b['grant'])
+                    elif route=='/api/practice/question':
+                        result=question(b['topic'],b.get('index',0))
+                    elif route=='/api/practice/grade':
+                        result=grade(b['id'],b['selection'],b['assisted'])
+                        if type(b['private']) is not bool:raise ValueError()
+                        result['receipt']=None
+                        if not b['private']:
+                            fact=book.state(owner)['facts'].get(result['topic'])
+                            if fact:
+                                result['receipt']=receipt(dict(owner=owner,field=result['topic'],question=result['question'],
+                                    correct=result['correct'],assisted=result['assisted'],rev=fact['rev'],
+                                    expires=int(time.time())+900,nonce=secrets.token_urlsafe(16)))
+                    elif route=='/api/practice/save':
+                        p=verify(b['receipt'],owner)
+                        result=book.record_evidence(owner,p['field'],p['question'],p['correct'],p['assisted'],p['rev'],p['nonce'])
+                    elif route=='/api/practice/evidence':result=book.evidence(owner)
+                    elif route=='/api/practice/approve':
+                        result=book.approve_evidence(owner,b['field'],b['rev'],b['expected'])
+                    elif route in ('/api/preview','/api/run','/api/agent-run'):
+                        result=book.packet(owner,b['role'],b['task'],b.get('budget',128),b.get('once'),preview=route.endswith('preview'),withheld=b.get('withheld'),grant=b.get('grant'))
+                        if route=='/api/agent-run':result=dict(packet=result,output=execute(b['role'],b['task'],result))
                     else:return self.respond(404,{'error':'Not found'})
                 self.respond(200,result)
             except Conflict:self.respond(409,{'error':'This record changed. Refresh before editing.'})
