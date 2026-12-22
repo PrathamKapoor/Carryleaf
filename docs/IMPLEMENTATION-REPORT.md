@@ -26,9 +26,15 @@ The design is inspired by the user's MindMesh and GATE-prep workflow: portable t
 - Mean local lookup was 5.575 ms over 100 sequential requests in one run; a repeat during concurrent evaluation was 155.701 ms. Neither number establishes a p95 or production SLA. See `results.json` for the rerun and all case expectations.
 - The owner console uses a deterministic fresh projection, not a live chatbot. The separate client accepts a local model path.
 
+## Tokenization and model probe
+
+The actual GGUF tokenizers ran on all 12 packets. Against the explicitly synthetic repeated authorized note, SmolLM2 counted 128 compact context tokens vs 1,916 baseline tokens (93.32% fewer), and Qwen counted 126 vs 1,888 (93.33% fewer). No unauthorized content was given to either tokenizer. This is a controlled size comparison, not an estimate of production token savings or full prompt cost. Raw counts are in `token-results.json`.
+
+One completed SmolLM2 probe received a valid challenge packet but returned A (guided example) instead of C (challenge). It consumed 95 prompt tokens and 1 completion token. This is a model failure, not a retrieval failure. The released snapshot does not claim passing model adherence, and the full two-model generation benchmark remains unfinished. The appropriate fallback remains deterministic activity guidance. See `targeted-model-results.json` for the completed probe; later runs may replace it with more rows.
+
 ## How to reproduce
 
-Run `python -m unittest -v` and `python evaluate.py` from the repository root. Install Playwright and Chromium to run `python smoke.py`. Optional inference dependencies and original model repositories are listed in the README. The full inference runner logs each result and checkpoints answers; the study remains experimental until it completes.
+Run `python -m unittest -v` and `python evaluate.py` from the repository root. Install Playwright and Chromium to run `python smoke.py`. Optional inference dependencies and original model repositories are listed in the README. The full inference runner logs each result and checkpoints answers; the study remains experimental until it completes. `tokenize_eval.py` and `model_probe.py` reproduce the smaller experiments.
 
 ## Remaining validation
 
