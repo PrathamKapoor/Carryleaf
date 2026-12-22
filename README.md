@@ -1,20 +1,49 @@
-# PS08 · Can a student take their memory to another tutor?
+# Carryleaf
+Student-controlled portable memory for AI learning tools. Independent LearningPanda PS08 prototype by Pratham Kapoor, developed with AI assistance. Traceback is a separate project.
 
-This independent feasibility experiment uses synthetic facts. It needs only Python 3.10+ and its standard library.
+## Quick start
+Python 3.10+ standard library. From the repository root:
 
 ~~~sh
-python demo.py
-python -m unittest -v
+python server.py
 ~~~
 
-Each read starts a fresh Python process. The tutor and planner have different grants to the same SQLite store. The demo checks eight exact results as the student shares, corrects, forgets and revokes facts. On completion the temporary directory is removed. No API keys or internet access are required.
+Open the printed owner URL in your browser. This example is loopback-only; use fictional data. Load the example note, review three facts, grant the tutor language + topic, grant the planner topic + goal. Compare packets in Handoffs. Edit, revoke and forget from Memory. A newly created fact starts private; changes to an existing field preserve its grants until revoked.
 
-See [the design notes](DESIGN.md) for the papers, scope, evaluation plan and decision criteria.
+The local owner token is included in the printed URL fragment and retained in browser session storage. Don't share it. The server also generates separate tutor and planner tokens per run. To exercise a fresh client (Bash):
 
-## Limits
+~~~sh
+read -rs CARRYLEAF_TOKEN
+export CARRYLEAF_TOKEN
+python client.py --task 'Practice AVL rotations'
+unset CARRYLEAF_TOKEN
+~~~
 
-These are two simulated client roles with the same reader. There are no model calls, external services or cross-device sync. Extraction recognises a small set of explicit English statements. The caller decides whether to save a candidate. Topic matching is exact after case and whitespace normalisation. The budget counts UTF-8 bytes of compact JSON. It is not a model token count.
+Use the recipient token printed by server.py when prompted. The client sends a bearer token to the local service and receives only authorized compact data. The owner console provides a deterministic preview and a fresh projection. It does not pretend to be a live model chat.
 
-The demo trusts local callers to identify the learner and client. Anyone who can read the database directly can bypass the grants. It is intended only for fictional test data. Deletion removes active rows and grants. It cannot retract prior responses or guarantee physical erasure of disk pages or backups.
+## Tests
+~~~sh
+python -m unittest -v
+python evaluate.py
+~~~
 
-Developed with AI assistance. This is a separate local prototype for evaluation, with no imported tutor code or learner records.
+For Chromium UI tests, install Playwright in a virtual environment and its Chromium browser, then run `python smoke.py`. Set CHROMIUM to an installed Chromium executable if needed.
+
+### Local model experiment (optional)
+Install llama-cpp-python in a virtual environment. Download GGUF models from their original repositories. Qwen 2.5 0.5B Instruct Q4_K_M from [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and SmolLM2 360M Instruct Q4_K_M from [bartowski](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF). Weights are not bundled. Run:
+
+~~~sh
+python evaluate.py /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf /path/to/SmolLM2-360M-Instruct-Q4_K_M.gguf
+~~~
+
+The benchmark measures model choice of an activity, not teaching quality, and uses exact output matching. The authorized repeated-note baseline is synthetic, so the token comparison is illustrative; it does not establish savings on real conversations. Actual model answers are recorded separately from deterministic packet results. Review docs/results.json.
+
+## Research and engineering
+- [Research and gaps](docs/RESEARCH.md)
+- [Source index](docs/SOURCES.md)
+- [Product requirements](docs/PRD.md)
+- [Feature inventory](docs/FEATURES.md)
+- [Original feasibility experiment](DESIGN.md) — memory.py and demo.py are retained to reproduce the earlier experiment.
+
+## Limitations
+No hosted production app, cloud sync, real student accounts, encryption at rest, grade inference, automatic multilingual extraction, or direct integrations with commercial AI apps. The parser supports explicitly stated vocabulary and rejects or ignores other language. Revisions retain a field name and monotonically increasing counter after forgetting; old values and grants are removed from active storage. SQLite file pages, backups, logs outside this program, and already delivered data may retain information. There is no guarantee of erasing those copies. This is a local research prototype only; do not expose it to the internet or use sensitive data. Use a new temporary database for demos.

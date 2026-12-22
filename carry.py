@@ -9,7 +9,7 @@ LANG = ['Hindi', 'English', 'Marathi']
 GOALS = ['GATE CS', 'GATE DA', 'CAT']
 STATES = ['needs practice', 'improving', 'ready']
 TOPICS = {
-    'AVL rotations': r'\b(?:avl|tree rotations?|left right rotation|right left rotation)\b',
+    'AVL rotations': r'\b(?:avl(?: rotations?)?|tree rotations?|left right rotation|right left rotation)\b',
     'Shortest paths': r'\b(?:dijkstra|shortest paths?|weighted routes?)\b',
     'Bayes rule': r'\b(?:bayes(?:ian)?|conditional probability|posterior probability)\b'
 }
