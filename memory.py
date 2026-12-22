@@ -32,15 +32,15 @@ class Memory:
         with closing(sqlite3.connect(path)) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS facts(
-                  person TEXT NOT NULL, k TEXT NOT NULL, value TEXT,
-                  revision INTEGER NOT NULL, PRIMARY KEY(person,k));
+                  revision INTEGER PRIMARY KEY AUTOINCREMENT, person TEXT NOT NULL,
+                  k TEXT NOT NULL, value TEXT NOT NULL, UNIQUE(person,k));
                 CREATE TABLE IF NOT EXISTS grants(
                   person TEXT NOT NULL, client TEXT NOT NULL, k TEXT NOT NULL,
                   PRIMARY KEY(person,client,k));
             """)
 
     def write(self, person, key, value, expected):
-        """Owner edit. Missing values are tombstones to block stale writers."""
+        """Owner edit. Use expected=0 for creation. Pass None to forget."""
         if not person or not valid(key):
             raise ValueError("Unknown memory key or missing learner")
         if value is not None and (not isinstance(value,str) or not value.strip() or len(value)>96):
@@ -50,12 +50,20 @@ class Memory:
             row = db.execute('SELECT revision FROM facts WHERE person=? AND k=?',(person,key)).fetchone()
             if (row[0] if row else 0) != expected:
                 raise ValueError("Stale revision")
-            # Keep a revision tombstone to reject stale writes. Only the value is cleared.
-            db.execute('INSERT OR REPLACE INTO facts VALUES (?,?,?,?)',
-                       (person,key,value,expected+1))
             if value is None:
+                if not row:
+                    raise ValueError("No fact to forget")
                 db.execute('DELETE FROM grants WHERE person=? AND k=?',(person,key))
-            return expected+1
+                db.execute('DELETE FROM facts WHERE person=? AND k=?',(person,key))
+                return None
+            # A fresh ID prevents old revisions matching a re-created topic.
+            return db.execute('INSERT OR REPLACE INTO facts(person,k,value) VALUES (?,?,?)',
+                              (person,key,value)).lastrowid
+
+    def inspect(self,person):
+        with closing(sqlite3.connect(self.path)) as db:
+            return db.execute("SELECT k,value,revision FROM facts WHERE person=? ORDER BY k",
+                              (person,)).fetchall()
 
     def share(self, person, client, key, allow):
         with closing(sqlite3.connect(self.path)) as db, db:
