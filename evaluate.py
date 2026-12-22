@@ -56,6 +56,7 @@ def infer(cases,files):
     actions={'guided example':'A','independent check':'B','challenge':'C'}
     rows=[]
     for file in files:
+        print('Loading',Path(file).name,flush=True)
         engine=Llama(model_path=file,n_ctx=1024,n_threads=4,verbose=False)
         for case in cases:
             packet=case['packet'];want=actions.get(packet.get('activity'),'D')
@@ -69,6 +70,8 @@ def infer(cases,files):
                 resp=engine.create_chat_completion(messages=[{'role':'user','content':msg}],max_tokens=8,temperature=0)
                 answer=resp['choices'][0]['message']['content'].strip()
                 rows.append(dict(model=Path(file).name,case=case['name'],mode=mode,answer=answer,expected=want,passed=answer.rstrip('.')==want,context_tokens=len(engine.tokenize(p.encode(),add_bos=False)),prompt_tokens=resp['usage']['prompt_tokens']))
+                print(Path(file).name,case['name'],mode,repr(answer),flush=True)
+                Path('docs/inference-progress.json').write_text(json.dumps(rows,indent=2,ensure_ascii=False)+'\n')
         engine.close()
     return rows
 
@@ -76,6 +79,7 @@ if __name__=='__main__':
     cases,latency=run()
     print('HTTP handoffs',sum(c['passed'] for c in cases),'/',len(cases), 'mean ms',round(latency,3),flush=True)
     data=dict(cases=cases,mean_lookup_ms=latency)
+    Path('docs/results.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
     if len(sys.argv)>1:data['inference']=infer(cases,sys.argv[1:])
     Path('docs/results.json').write_text(json.dumps(data,indent=2,ensure_ascii=False)+'\n')
     assert all(c['passed'] for c in cases)

@@ -39,6 +39,7 @@ python evaluate.py /path/to/qwen2.5-0.5b-instruct-q4_k_m.gguf /path/to/SmolLM2-3
 The benchmark measures model choice of an activity, not teaching quality, and uses exact output matching. The authorized repeated-note baseline is synthetic, so the token comparison is illustrative; it does not establish savings on real conversations. Actual model answers are recorded separately from deterministic packet results. Review docs/results.json.
 
 ## Research and engineering
+- [Implementation and test report](docs/IMPLEMENTATION-REPORT.md)
 - [Research and gaps](docs/RESEARCH.md)
 - [Source index](docs/SOURCES.md)
 - [Product requirements](docs/PRD.md)

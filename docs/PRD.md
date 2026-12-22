@@ -35,6 +35,7 @@ Correct a learning state. Preview again and compare. Revoke one recipient and re
 
 ## Requirements  /  The eight PS08 capabilities
 | ID and requirement | Essential behaviour | Acceptance test |
+| --- | --- | --- |
 | R1. Extraction | Turn explicit conversational statements into typed, reviewable facts. Only approved candidates persist. | A mixed turn yields language, goal and topic. Unknown or quoted instructions create no record. |
 | R2. Lifetime | Keep a transient preference outside the permanent store. Limit one-request use to an authorized tutor. | Try Marathi once, then read the original Hindi preference again after restart. |
 | R3. Continuity | Persist preferences, goals, topic status and a minimal interaction log. Avoid raw conversation retention. | Restart the service with the same database. Facts and event metadata survive without chat text. |
@@ -51,6 +52,7 @@ These are acceptance criteria. The implementation report records what ran and wh
 Owner console → reviewed record → SQLite transaction → authenticated recipient → permitted task projection → byte limit → fresh client prompt → action. The memory store has no model credentials. The model cannot issue grants. The two programs may run on different models and must start with empty chat histories.
 
 | Object | Required data | Retention and trust |
+| --- | --- | --- |
 | Fact | Owner, canonical field, approved value, revision, update time | Current value only. Revision never reused. Source is an explicit learner assertion. |
 | Grant | Owner, recipient, field | One field per permission. Recipient determines purpose. Revoke on deletion. |
 | Interaction | Time, event type, role and count | No task text, field value or profile. Keep only recent events. |
@@ -65,6 +67,7 @@ Malformed input, unknown recipient and stale update fail explicitly. If a model 
 
 ## Safeguards  /  What must never happen
 | Failure | Control in scope | Gate before real users |
+| --- | --- | --- |
 | Agent guesses another identity | Bind a bearer credential to one role and owner. Ignore user identity in request bodies. | Managed login, short-lived scoped tokens, lost-device revocation and independent review. |
 | Source text contains instructions | Restrict durable fields to a vocabulary and show proposals. Models receive typed data. | Adversarial multilingual corpus, confirmation on sensitive writes and explicit provenance. |
 | Summary retains deleted facts | No persistent summaries or embeddings in v1. Recompute each projection. | Tag derived artefacts with parent revisions. Test deletion across indexes, caches and backups [12]. |
@@ -84,6 +87,7 @@ Local files, the operating system and the person running the demo are trusted. P
 Freeze transcripts, time ordering, owner, recipient, query, expected fields, forbidden fields and expected activity before each evaluation. Keep a separate held-out set written by someone who did not implement the parser. Report out-of-domain failures and false refusals. Handwritten developer checks are a smoke test.
 
 | Measure | Calculation | Proposed release threshold |
+| --- | --- | --- |
 | Retrieval | Micro precision = correct field-value pairs / returned pairs. Recall = correct / expected. Count wrong values as FP and FN. | At least 95% precision and 90% recall on unseen in-domain questions. |
 | Consistency | Correct active value after restart and after each change. Also score use of obsolete facts in answers. | No stale fields in scripted reads. At least 95% valid actions on held-out sequences. |
 | Personalization | Blind reviewers pick the more useful response, including a tie choice. Also measure language and activity adherence. | At least 80% action adherence per model. Report ties and denominators. |
@@ -110,6 +114,7 @@ Run negative controls, compare authorized baselines, repeat on a second machine,
 Confirm the current cutoff in the portal, public repository visibility, team credits, instructions and anonymous video playback. The detailed problem PDF specifies two minutes. Keep the cut at or under 120 seconds and verify the submission receipt.
 
 | Time | Show | Proof |
+| --- | --- | --- |
 | 00–20 s | Enter one mixed message. Review and approve facts. | No automatic sharing. |
 | 20–45 s | Tutor and planner open on different backends. | Both payloads visible. Only one sees language. |
 | 45–70 s | Try a one-off language. Change the durable skill status. | First change expires. Second changes the plan. |

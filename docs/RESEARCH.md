@@ -21,6 +21,7 @@ LearningPanda National AI Agent Hackathon 2026, Track 2, PS08, organizer PDF pag
 The comparison describes documented behaviours, not a hands-on ranking. The third column is our design decision, not a claim that a competitor lacks the feature.
 
 | Existing approach | Useful capability | Decision for Carryleaf |
+| --- | --- | --- |
 | ChatGPT [1] | Users manage memory, inspect sources and choose a temporary conversation. | Show whether a statement will last before it is saved. Separate deletion of facts from clearing a screen. |
 | Claude [2] | Import and export move context between providers. | Offer a live request with current permissions. Explain why an exported copy cannot be recalled. |
 | Mem0 and OpenMemory [3,8] | Extract, consolidate and retrieve durable facts. MCP connects multiple clients to local memory. | Treat cross-app recall as the starting line. Test corrections across clients, including denial. |
@@ -54,6 +55,7 @@ Hold the learning task fixed. Vary only the recipient, the evidence version or p
 This is a targeted narrative review as of 22 December 2026. Searches covered agent memory, user controls, learning, forgetting, benchmarks and cross-tool handoffs. Product claims come from primary documentation. Research includes preprints. Forum reports illustrate friction, not population estimates. No interviews with LearningPanda participants have been conducted.
 
 | Signal | Product response | How to tell if it helps |
+| --- | --- | --- |
 | Interviews with 18 users found incomplete mental models and demand for fine control [17]. | Preview the fields that leave the service in plain language, with optional JSON. | Ask learners to predict which app receives each fact before sending it. |
 | Interviews with 40 people identified a need for proactive privacy controls [18]. | Keep new facts private. Prompt at the first disclosure or meaningful change, not every turn. | Count accidental decisions and permission prompts per session. |
 | MemCtrl studies requests to forget or disregard selected information [19]. | Separate temporary, correct, revoke and delete. Never silently guess which was intended. | Ask a learner to stop one app while retaining the fact for another. |
@@ -65,6 +67,7 @@ A learner using one trusted notebook may have no switching problem. A shared fam
 
 ## Gaps  /  Priorities beyond the brief
 | Gap and hypothesis | Intervention | Failure that would change the plan |
+| --- | --- | --- |
 | G1. Repetition costs time [2,22]. | A cold planner starts from one approved action. | Manual notes are just as fast and easier to understand. |
 | G2. Relevance alone overshares [14,20]. | Give the planner an action instead of a personal profile. | Users can infer information they expected to withhold from the action itself. |
 | G3. Misconceptions can become labels [10,16,24]. | A learner can mark progress and later attempt an independent check. | The product calls a self-report mastery or keeps assigning remedial work. |

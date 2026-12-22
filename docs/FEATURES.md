@@ -3,6 +3,7 @@
 P0 is the demo contract. P1 is the next validation cycle. P2 needs adoption evidence. This is a scope list, not a list of shipped features.
 
 | ID | Feature and research link | Observable outcome |
+| --- | --- | --- |
 | F01 P0 | Clause review and explicit save · G5 | Keep one proposed fact and reject another. |
 | F02 P0 | Temporary preference · G4 | A one-off language choice disappears on the next read. |
 | F03 P0 | Persistent current profile · G1 | Stop and restart without losing accepted values. |
@@ -23,6 +24,7 @@ Start with identity, transactions and the permitted projection. Add review and w
 
 ## Roadmap  /  What earns its place later
 | ID | Proposal | Trigger and release test |
+| --- | --- | --- |
 | F15 P1 | Due review and evidence expiry | When status becomes stale, ask a short question. Never infer failure from inactivity. |
 | F16 P1 | Evidence ladder | Separate self-report, assisted attempt and unaided transfer. Require learner approval before sharing a change. |
 | F17 P1 | Context comparison | Show which action changes when a fact is withheld. Explain that generated wording can vary. |
