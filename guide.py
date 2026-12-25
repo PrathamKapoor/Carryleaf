@@ -53,7 +53,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):
         raise Unavailable("The model address changed. Try local guidance.")
 
-def parse(stream):
+def parse(stream,tier='1.7b'):
     answer = ''
     start = time.monotonic()
     for index in range(513):
@@ -76,7 +76,7 @@ def parse(stream):
         elif event=='error':
             break
         elif event=='done':
-            if item.get('tier')!='1.7b' or not answer.strip():break
+            if item.get('tier')!=tier or not answer.strip():break
             return dict(reply=answer.strip(),truncated=item.get('finish')=='length')
     raise Unavailable("No complete reply arrived. Your study tools still work.")
 
@@ -96,6 +96,19 @@ def ask(data):
     context=('Use this course reference: '+note+'\n') if note else ''
     payload=dict(tier='1.7b',max_tokens=192,prompt=INSTRUCTION+context+question.strip())
     if len(payload['prompt'].encode())>3200:raise ValueError()
+    return dict(generate(payload,source),reference=note)
+
+def generate(payload,source):
+    """Shared bounded transport for the desktop and learning workspace."""
+    if source not in ('local','demo','cloud'):
+        raise ValueError()
+    if source=='demo' and datetime.now(timezone.utc)>=EXPIRY:
+        raise Unavailable("PocketAI's temporary demo has ended. Choose local inference.")
+    if source=='cloud' and not cloud_endpoint():
+        raise Unavailable("No hosted model has been configured.")
+    tier=payload.get('tier')
+    if tier not in ('0.5b','1.7b','4b') or not 1<=payload.get('max_tokens',0)<=192 or not isinstance(payload.get('prompt'),str) or len(payload['prompt'].encode())>7500:
+        raise ValueError()
     endpoint=DEMO if source=='demo' else cloud_endpoint() if source=='cloud' else LOCAL
     headers={'Content-Type':'application/json'}
     if source=='cloud' and os.environ.get("STUDYPILOT_MODEL_TOKEN"):
@@ -110,7 +123,7 @@ def ask(data):
         with urllib.request.build_opener(*handlers).open(request,timeout=60) as res:
             if res.headers.get_content_type()!='text/event-stream':
                 raise Unavailable("Unexpected model response.")
-            return dict(parse(res),reference=note)
+            return parse(res,tier)
     except HTTPError as exc:
         raise Unavailable("Shared limit reached or model busy. Try later." if exc.code==429 else "Model service unavailable.") from exc
     except (OSError,ValueError,TypeError,KeyError) as exc:

@@ -48,3 +48,42 @@ def extract(data):
         raise ValueError() from None
     except Exception:
         return {"error":"This document could not be read. Export a text version and try again."}
+
+
+def isolated_extract(data):
+    """Run document decoding in a bounded, disposable child process."""
+    import json
+    import subprocess
+    import sys
+    from pathlib import Path
+    if not isinstance(data,dict) or set(data)!={"kind","content","confirm"} or data["confirm"] is not True or data["kind"] not in ("pdf","docx") or not isinstance(data["content"],str):
+        raise ValueError()
+    if len(data["content"])>4*((MAX_BYTES+2)//3):
+        raise ValueError()
+    try:
+        response=subprocess.run([sys.executable,"-B",str(Path(__file__).resolve())],
+            input=json.dumps(data).encode(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=12,
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform=="win32" else 0)
+        if response.returncode or len(response.stdout)>500_000:
+            return {"error":"Document extraction failed or reached a resource limit."}
+        result=json.loads(response.stdout)
+        if result.get("invalid"):raise ValueError()
+        return result
+    except subprocess.TimeoutExpired:
+        return {"error":"Document extraction timed out. Try a smaller text export."}
+
+if __name__=="__main__":
+    import json
+    import sys
+    try:
+        import resource
+        resource.setrlimit(resource.RLIMIT_AS,(512*1024*1024,512*1024*1024))
+        resource.setrlimit(resource.RLIMIT_CPU,(10,10))
+    except (ImportError,OSError,ValueError):
+        pass
+    try:
+        payload=json.loads(sys.stdin.buffer.read(1_410_001))
+        result=extract(payload)
+    except (ValueError,TypeError):
+        result={"invalid":True}
+    sys.stdout.write(json.dumps(result,ensure_ascii=True))

@@ -3,6 +3,7 @@ import argparse
 import guide
 import sources
 import studyfiles
+import desktop_agent
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -81,8 +82,9 @@ def create_server(path, port=0, identities=None):
                     if route=='/api/state':result=book.state(owner)
                     elif route=='/api/guide':result=guide.ask(b)
                     elif route=='/api/guide/config':result=guide.config()
+                    elif route=='/api/desktop/agent':result=desktop_agent.ask(b)
                     elif route=='/api/search':result=sources.acquire(b)
-                    elif route=='/api/files/extract':result=studyfiles.extract(b)
+                    elif route=='/api/files/extract':result=studyfiles.isolated_extract(b)
                     elif route=='/api/extract':
                         if not isinstance(b['text'],str) or len(b['text'])>4000:raise ValueError()
                         result=extract(b['text'])

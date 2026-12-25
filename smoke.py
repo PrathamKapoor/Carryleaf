@@ -37,10 +37,10 @@ with tempfile.TemporaryDirectory() as d:
     if os.environ.get('SHOTS'):p.screenshot(path=f"{os.environ['SHOTS']}/handoff-{width}.png",full_page=True)
     p.reload();p.click('[data-tab=desk]');p.locator('.fact').last.wait_for()
     if os.environ.get('SHOTS'):p.screenshot(path=f"{os.environ['SHOTS']}/memory-{width}.png",full_page=True)
-    p.get_by_role('button',name='Revoke AVL rotations planner').click()
-    p.get_by_role('button',name='Revoke Goal planner').click()
+    p.get_by_role('button',name='Revoke AVL rotations planner').click();expect(p.get_by_role('button',name='Share AVL rotations planner')).to_be_visible()
+    p.get_by_role('button',name='Revoke Goal planner').click();expect(p.get_by_role('button',name='Share Goal planner')).to_be_visible()
     p.click('[data-tab=handoff]');p.locator('.app').last.wait_for()
-    assert p.locator('.app').last.locator('pre').text_content()=='{}'
+    expect(p.locator('.app')).to_have_count(2);expect(p.locator('.app').last.locator('pre')).to_have_text('{}')
     p.click('[data-tab=log]');p.locator('.event').first.wait_for()
     assert not errors,errors
     p.close();print('PASS responsive owner journey',width,flush=True)

@@ -4,3 +4,8 @@ __pycache__/
 .env*
 .venv/
 private/
+node_modules/
+dist/
+desktop/mascot.bundle.js
+*.log
+desktop/dialogue.bundle.js

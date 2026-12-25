@@ -1,4 +1,23 @@
-# StudyPilot
+# StudyPilot Desktop
+
+This branch adds a local-first desktop application. Carryleaf main remains available unchanged.
+
+## Desktop quick start
+Install Node.js and Python 3.10+ (configure STUDYPILOT_PYTHON if needed), then run:
+
+~~~sh
+npm ci
+npm run build:renderer
+npm start
+~~~
+
+The desktop uses a native course folder picker, local file search and source inspection, guarded note editing, original animated 3D Pip, locally saved wardrobe/language, optional progress-based dialogue and hosted PocketAI inference. Use Learning tools to open the existing local learning console. The hosted catalog and anonymized numerical allocation endpoint are at https://studypilot-engine.vercel.app.
+
+See [Desktop research and PRD](docs/DESKTOP-RESEARCH.md), [model evaluation](docs/MODEL-EVALUATION.md) and [architecture](docs/STUDYPILOT-ARCHITECTURE.md). The Windows portable package uses a bundled Python runtime, and the source build expects a local Python installation.
+
+Test with `npm test`, `python -m unittest -q`, and `python desktop/smoke_native.py` on a Linux headless Electron environment with Playwright (after building renderer). The last test launches actual Electron, not a browser mock.
+
+The desktop has no bundled model weights, no general shell tool, and no unrestricted app automation. Raw documents stay within the locally selected folder. Explicitly reviewed model text and search queries leave the device; the hosted scheduling endpoint receives only numeric ratings and budget. Ordinary files and the learning SQLite database rely on OS filesystem and disk protection. Explicitly saved desktop sessions use OS-backed encryption.
 
 Plan revision around the time you have, catch up on missed lectures and change tutors without repeating your study history.
 
