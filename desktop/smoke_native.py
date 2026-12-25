@@ -1,16 +1,21 @@
 """Actual Electron app, native IPC, local service, WebGL. Uses a temporary course folder."""
-import os, pathlib, socket, subprocess, tempfile, time, urllib.request
+import os, pathlib, socket, subprocess, tempfile, time, urllib.request, sys, zipfile
 from playwright.sync_api import sync_playwright, expect
 ROOT=pathlib.Path(__file__).resolve().parent.parent
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     folder=pathlib.Path(tmp)/'course';folder.mkdir()
     (folder/'lecture.md').write_text('AVL rotation: check child balance.\nRecall the rule.',encoding='utf8')
     (folder/'AGENTS.md').write_text('Use plain English.',encoding='utf8')
     (folder/'.env').write_text('private',encoding='utf8')
+    with zipfile.ZipFile(folder/'sample.docx','w') as z:
+        z.writestr('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>StudyPilot document test</w:t></w:r></w:p></w:body></w:document>')
     with socket.socket() as s:s.bind(('127.0.0.1',0));port=s.getsockname()[1]
     env={**os.environ,'STUDYPILOT_DESKTOP_TEST':'1','STUDYPILOT_TEST_WORKSPACE':str(folder)}
-    executable=os.environ.get('ELECTRON',str(ROOT/'node_modules/electron/dist/electron'))
-    args=[executable,str(ROOT),'--ozone-platform=headless','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage',f'--remote-debugging-port={port}',f'--user-data-dir={tmp}/profile']
+    executable=os.environ.get('ELECTRON',str(ROOT/('node_modules/electron/dist/electron.exe' if sys.platform=='win32' else 'node_modules/electron/dist/electron')))
+    args=[executable]
+    if not os.getenv('PILOT_PACKAGED'):args.append(str(ROOT))
+    if sys.platform!='win32':args.extend(['--ozone-platform=headless','--disable-dev-shm-usage'])
+    args.extend(['--enable-unsafe-swiftshader','--use-angle=swiftshader',f'--remote-debugging-port={port}',f'--user-data-dir={tmp}/profile'])
     with open(pathlib.Path(tmp)/'electron.log','w') as log:
         proc=subprocess.Popen(args,env=env,stdout=log,stderr=log)
         try:
@@ -42,6 +47,11 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.locator('#wardrobe summary').click()
                 page.locator('.file').filter(has_text='lecture.md').click()
                 expect(page.locator('#file-text')).to_contain_text('AVL rotation')
+                page.locator('.file').filter(has_text='sample.docx').click()
+                expect(page.locator('#file-text')).to_contain_text('StudyPilot document test',timeout=20000)
+                page.locator('.file').filter(has_text='lecture.md').click()
+                expect(page.locator('#file-text')).to_contain_text('AVL rotation')
+                assert page.evaluate("typeof require === 'undefined' && typeof process === 'undefined'")
                 page.fill('#task','AVL rotation');expect(page.locator('#pip-canvas')).to_have_attribute('data-emotion','listening');page.click('#find-notes')
                 expect(page.locator('#results')).to_contain_text('lecture.md')
                 page.locator('#results button:text-is("Add passage")').first.click()
@@ -56,10 +66,15 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator('#plan-result')).to_contain_text('AVL · 18 min',timeout=15000)
                 expect(page.locator('#plan-result')).to_contain_text('Hashing · 12 min')
                 if os.getenv('PILOT_SCREENSHOT'):page.screenshot(path=os.environ['PILOT_SCREENSHOT'])
+                page.click('#forget-folder')
+                expect(page.locator('#folder-label')).to_have_text('No folder selected')
+                assert page.evaluate("async()=>{try{await window.pilot.readFile('lecture.md');return false}catch{return true}}")
                 assert not faults,faults
                 print('PASS native Electron launch, IPC, local services, file search, editor, traversal denial, WebGL and plan',flush=True)
                 print(page.inner_text('#plan-result'),flush=True)
         finally:
-            proc.terminate()
+            if sys.platform=='win32':
+                subprocess.run(['taskkill','/PID',str(proc.pid),'/T','/F'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
+            else:proc.terminate()
             try:proc.wait(timeout=5)
             except subprocess.TimeoutExpired:proc.kill()

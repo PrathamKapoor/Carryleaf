@@ -116,8 +116,8 @@ async function findNotes(query=getTask()){
 }
 async function findWeb(query=getTask()){
  thinking('Finding web sources');try{
-  const provider=$('web-provider').value;
-  const r=await pilot.webSearch({query:query.slice(0,300),provider,confirm:true});const root=showResults(r.provider+' · '+r.results.length+' links');
+  const epoch=workspaceEpoch,provider=$('web-provider').value;
+  const r=await pilot.webSearch({query:query.slice(0,300),provider,confirm:true});if(epoch!==workspaceEpoch)return;const root=showResults(r.provider+' · '+r.results.length+' links');
   for(const result of r.results){const article=node('article',undefined,'result');article.append(node('strong',result.title),node('p',result.snippet),button('Open source ↗',()=>pilot.openUrl(result.url)),button('Add excerpt',()=>addAttachment(result.title+' · '+result.url,result.snippet)));root.append(article)}
   if(!r.results.length)root.append(node('p','No sources returned. Try a more specific query.','hint'));
  }finally{thinking('')}
@@ -136,7 +136,7 @@ function showAnswer(text,truncated=false){
  answerText=text;$('answer').textContent=text+(truncated?'\n\n[Response reached length limit.]':'');$('save-answer').hidden=!text;$('save-session').hidden=!text
 }
 async function suggest(){
- const q=getTask();const result=await model('plan',q);const out=$('tool-proposal');out.hidden=false;out.replaceChildren();
+ const epoch=workspaceEpoch;const q=getTask();const result=await model('plan',q);if(epoch!==workspaceEpoch)return;const out=$('tool-proposal');out.hidden=false;out.replaceChildren();
  if(!result.action){out.append(node('p','The model did not return a valid tool request. Use the search or preparation controls directly.'));return}
  const {tool,query}=result.action;out.append(node('p','Suggested: '+tool+' · '+query));
  const actions={search_files:()=>findNotes(query),list_files:refreshFiles,read_file:()=>readFile(query),web_search:()=>findWeb(query),answer:()=>{prepare();$('prompt').focus()}};
@@ -197,7 +197,7 @@ $('save-answer').onclick=()=>{$('note-path').value='study-summary.md';$('note-pa
 $('save-note').onclick=()=>run(async()=>{
  const path=$('note-path').value.trim(),text=$('note-body').value,expectedHash=$('note-path').dataset.expected||null;
  if(!path)throw Error('Enter a relative note path.');
- const result=await pilot.saveNote({path,text,expectedHash});if(result.cancelled){$('note-status').textContent='Save cancelled.';return}
+ const epoch=workspaceEpoch;const result=await pilot.saveNote({path,text,expectedHash});if(epoch!==workspaceEpoch)return;if(result.cancelled){$('note-status').textContent='Save cancelled.';return}
  $('note-path').dataset.expected=result.hash;$('note-status').textContent='Saved locally: '+result.path;await refreshFiles();emotion('happy','Note saved',3000)
 });
 $('save-session').onclick=()=>run(async()=>{sessionList(await pilot.saveSession({task:$('task').value,prompt:$('prompt').value,answer:answerText}));state('Session saved locally.')});

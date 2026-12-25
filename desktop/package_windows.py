@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 ROOT=pathlib.Path(__file__).resolve().parent.parent
+ELECTRON_HASH="995589212d0daceb6e37e828dcc565765c343aba9bf2b7acbc4f912c8b1be3b3"
 PYTHON_HASH="3c01d7cfc666f746a6f064f60fb2156ab0ec464d3d738ab796371a46a9bb24a2"
 def unpack(archive,dest):
     with zipfile.ZipFile(archive) as z:
@@ -24,6 +25,7 @@ def main():
     ap.add_argument("--python-zip",required=True,type=pathlib.Path)
     ap.add_argument("--output",required=True,type=pathlib.Path)
     args=ap.parse_args()
+    if hashlib.sha256(args.electron_zip.read_bytes()).hexdigest()!=ELECTRON_HASH:raise ValueError("Electron archive checksum mismatch")
     if hashlib.sha256(args.python_zip.read_bytes()).hexdigest()!=PYTHON_HASH:raise ValueError("Python archive checksum mismatch")
     if not (ROOT/"desktop/mascot.bundle.js").is_file():raise ValueError("Build renderer first")
     with tempfile.TemporaryDirectory() as temp:
@@ -32,7 +34,7 @@ def main():
         unpack(args.electron_zip,target)
         (target/"electron.exe").rename(target/"StudyPilot.exe")
         app=target/"resources/app";app.mkdir(parents=True,exist_ok=True)
-        for filename in ("package.json","server.py","guide.py","desktop_agent.py","studyfiles.py","sources.py","carry.py","practice.py","agents.py","memory.py"):
+        for filename in ("package.json","server.py","guide.py","desktop_agent.py","studyfiles.py","sources.py","carry.py","practice.py","agents.py","memory.py","privacy.py"):
             shutil.copy2(ROOT/filename,app/filename)
         shutil.copytree(ROOT/"web",app/"web")
         (app/"desktop").mkdir();(app/"hosted").mkdir()
@@ -54,8 +56,8 @@ def main():
                     if source.is_file():
                         out=site/item;out.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,out)
         except importlib.metadata.PackageNotFoundError:
-            print("Optional PDF extractor not bundled.")
-        (target/"START-HERE.txt").write_text("StudyPilot Desktop 0.3.0\n\nExtract the entire folder and double-click StudyPilot.exe. It includes a verified Python 3.14.9 runtime and uses hosted model inference. No model weights are installed.\n\nThe Windows build was cross-packaged on Linux and has not been launched on Windows. It is unsigned. If you use Windows Defender, check the file before starting.\n\nOpen only a course folder. Raw documents and notes remain local; the reviewed text you send is transmitted to the chosen hosted model. Use a fully encrypted drive to protect ordinary files and the learning SQLite database at rest.\n",encoding="utf-8")
+            raise RuntimeError("Install the pinned pypdf dependency before packaging.")
+        (target/"START-HERE.txt").write_text("StudyPilot Desktop 1.0.0\n\nExtract the entire folder and double-click StudyPilot.exe. It includes a verified Python 3.14.9 runtime and uses hosted model inference. No model weights are installed.\n\nThe Windows build was cross-packaged on Linux and has not been launched on Windows. It is unsigned. If you use Windows Defender, check the file before starting.\n\nOpen only a course folder. Raw documents and notes remain local; the reviewed text you send is transmitted to the chosen hosted model. Use a fully encrypted drive to protect ordinary files and the learning SQLite database at rest.\n",encoding="utf-8")
         args.output.parent.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(args.output,"w",zipfile.ZIP_DEFLATED,compresslevel=5) as z:
             for file in sorted(target.rglob("*")):

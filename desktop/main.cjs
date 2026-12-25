@@ -12,12 +12,13 @@ const root=path.resolve(__dirname,'..'),entry='studypilot://app/desktop/index.ht
 protocol.registerSchemesAsPrivileged([{scheme:'studypilot',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 const catalogUrl='https://studypilot-engine.vercel.app/catalog.json';
 const planUrl='https://studypilot-engine.vercel.app/api/plan';
-let win,legacy,child,backend=null,catalog=bundled,stopping=false;
+let win,legacy,child,backend=null,starting=null,catalog=bundled,stopping=false;
 const test=process.env.STUDYPILOT_DESKTOP_TEST==='1';
 app.enableSandbox();
 function service(){
  if(backend)return Promise.resolve(backend);
- return new Promise((resolve,reject)=>{
+ if(starting)return starting;
+ starting=new Promise((resolve,reject)=>{
   let buffer='',done=false;
   const bundledPython=process.platform==='win32'?path.join(process.resourcesPath,'python','python.exe'):null;
   const command=process.env.STUDYPILOT_PYTHON||(bundledPython&&require('node:fs').existsSync(bundledPython)?bundledPython:process.platform==='win32'?'python':'python3');
@@ -25,7 +26,8 @@ function service(){
   const timer=setTimeout(()=>finish(Error('Local learning service did not start. Install Python 3.10+ or configure STUDYPILOT_PYTHON.')),15000);
   function finish(error,value){if(done)return;done=true;clearTimeout(timer);if(error){child?.kill();reject(error)}else resolve(value)}
   child.on('error',()=>finish(Error('Python runtime is unavailable.')));
-  child.on('exit',()=>{backend=null;finish(Error('The local learning service stopped.'))});
+  const running=child;
+  child.on('exit',()=>{if(child===running)backend=null;finish(Error('The local learning service stopped.'))});
   child.stderr.resume();
   child.stdout.on('data',chunk=>{
    if(done)return;
@@ -35,18 +37,22 @@ function service(){
    if(buffer.length>4096&&!done)finish(Error('Unexpected service output.'));
   });
  });
+ starting=starting.finally(()=>{starting=null});
+ return starting;
 }
 async function api(route,data={}){
  const b=await service();
  const r=await fetch(b.origin+'/api/'+route,{method:'POST',headers:{Authorization:'Bearer '+b.token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(100000)});
  const body=await r.json();if(!r.ok)throw Error(body.error||'Local request failed.');return body;
 }
-function trusted(event){if(!win||event.sender!==win.webContents||event.senderFrame.url.split('#')[0]!==entry)throw Error('Untrusted renderer.')}
+function trusted(event){if(!win||event.sender!==win.webContents||event.senderFrame!==event.sender.mainFrame||event.senderFrame.url.split('#')[0]!==entry)throw Error('Untrusted renderer.')}
 function handle(name,fn){ipcMain.handle('studypilot:'+name,async(event,...args)=>{trusted(event);try{return await fn(...args)}catch(error){throw Error(error.message||'Action failed.')}})}
 async function localRead(relative){
  const result=await workspace.read(relative);
  if(DOCUMENT.has('.'+result.kind)){
+  const snapshot=workspace.snapshot();
   const parsed=await api('files/extract',{kind:result.kind,content:result.bytes.toString('base64'),confirm:true});
+  workspace.check(snapshot);
   if(parsed.error)throw Error(parsed.error);
   return {path:result.path,kind:result.kind,hash:result.hash,text:parsed.sections.map(s=>'['+s.label+']\n'+s.text).join('\n\n'),truncated:parsed.truncated,editable:false}
  }

@@ -1,5 +1,6 @@
 """Bounded PocketAI V3 client. No learner database or arbitrary endpoint access."""
 import json
+from privacy import assert_shareable
 import os
 from urllib.parse import urlsplit
 import re
@@ -109,6 +110,7 @@ def generate(payload,source):
     tier=payload.get('tier')
     if tier not in ('0.5b','1.7b','4b') or not 1<=payload.get('max_tokens',0)<=192 or not isinstance(payload.get('prompt'),str) or len(payload['prompt'].encode())>7500:
         raise ValueError()
+    assert_shareable(payload['prompt'])
     endpoint=DEMO if source=='demo' else cloud_endpoint() if source=='cloud' else LOCAL
     headers={'Content-Type':'application/json'}
     if source=='cloud' and os.environ.get("STUDYPILOT_MODEL_TOKEN"):

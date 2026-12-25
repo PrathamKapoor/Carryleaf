@@ -50,3 +50,17 @@ test('credential backstop blocks recognizable secrets',()=>{
  assert.throws(()=>assertShareable('api_key=abcdefghijklmnopqr'));
  assert.doesNotThrow(()=>assertShareable('Explain API key concepts.'));
 });
+test('replaced course directory cannot silently inherit trust',()=>fixture(async(ws,root,temp)=>{
+ const draft=await ws.draft('note.md','private',null);
+ await fs.rename(root,root+'-old');await fs.mkdir(root);await fs.writeFile(path.join(root,'lecture.md'),'different');
+ await assert.rejects(ws.list());await assert.rejects(ws.read('lecture.md'));await assert.rejects(ws.commit(draft));
+ await ws.select(root);assert.equal((await ws.read('lecture.md')).text,'different');
+}));
+test('hardlinks to files outside selected folder are rejected',()=>fixture(async(ws,root,temp)=>{
+ await fs.link(path.join(temp,'outside.txt'),path.join(root,'linked.txt'));
+ await assert.rejects(ws.read('linked.txt'));await assert.rejects(ws.openable('linked.txt'));
+ assert.ok(!(await ws.list()).files.some(x=>x.path==='linked.txt'));
+}));
+test('blocked device names and private folders',()=>fixture(async(ws)=>{
+ for(const file of ['CON.txt','aux.md','nested/LPT1.txt','secret.txt','private/foo.txt','nested/database.txt:stream','nested/database.txt.'])await assert.rejects(ws.read(file))
+}));

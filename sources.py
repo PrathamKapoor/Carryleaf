@@ -1,5 +1,6 @@
 """Explicit, bounded source searches. Never fetch arbitrary URLs or attach learner records."""
 import html
+from privacy import assert_shareable
 import json
 import os
 import re
@@ -33,6 +34,7 @@ def acquire(data):
             or any(ord(c)<32 for c in data["query"])):
         raise ValueError()
     query=data["query"].strip()
+    assert_shareable(query)
     web=data["provider"]=="web"
     headers={"User-Agent":"StudyPilot/1.0 (student research prototype)","Accept":"application/json"}
     if web:
