@@ -7,8 +7,8 @@ import tempfile
 from memory import Memory, extract
 
 def read(path, client, person='learner', topic='AVL rotations'):
-    data = subprocess.check_output([sys.executable, str(Path(__file__).resolve()),
-                                    str(path), client, person, topic], text=True)
+    data = subprocess.check_output([sys.executable, "-X", "utf8", str(Path(__file__).resolve()),
+                                    str(path), client, person, topic], encoding="utf-8")
     return json.loads(data)
 
 def run(path):

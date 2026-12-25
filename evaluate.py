@@ -21,9 +21,9 @@ def run():
         cases=[]
         def check(name,role,task,expected,budget=128,once=None):
             # An independent process has no previous messages or stored profile.
-            cmd=[sys.executable,'client.py','--url',url,'--task',task,'--budget',str(budget)]
+            cmd=[sys.executable,'-X','utf8','client.py','--url',url,'--task',task,'--budget',str(budget)]
             if once:cmd+=['--once',once]
-            raw=subprocess.check_output(cmd,env={**os.environ,'CARRYLEAF_TOKEN':tokens[role]},text=True)
+            raw=subprocess.check_output(cmd,env={**os.environ,'CARRYLEAF_TOKEN':tokens[role]},encoding="utf-8")
             packet=json.loads(raw)['packet']
             cases.append(dict(name=name,role=role,task=task,expected=expected,packet=packet,passed=packet==expected))
         task='Help with AVL rotations'

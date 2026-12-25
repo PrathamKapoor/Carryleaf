@@ -13,24 +13,24 @@ function render(){
  for(let role of ['tutor','planner'])if(state.roles[role].includes(f.field)){let b=button(role,()=>change(f.shared.includes(role)?'revoke':'share',f.field,null,role,f.rev),'permission');b.setAttribute('aria-pressed',String(f.shared.includes(role)));b.setAttribute('aria-label',(f.shared.includes(role)?'Revoke ':'Share ')+f.field+' '+role);perms.append(b)}
  perms.append(button('Forget',()=>{if(confirm('Forget '+f.field+' and remove its grants?'))return change('forget',f.field,null,null,f.rev)},'delete'));row.append(name,v,perms);root.append(row)});
  const chosen=$('#practice-topic').value;$('#practice-topic').replaceChildren(...state.topics.map(t=>el('option',t)));if(state.topics.includes(chosen))$('#practice-topic').value=chosen;
- const held=$('#withhold').value;$('#withhold').replaceChildren(new Option('Show actual grants',''),...Object.keys(state.facts).map(f=>new Option(f,f)));if(Object.keys(state.facts).includes(held))$('#withhold').value=held;
+ const held=$('#withhold').value;$('#withhold').replaceChildren(new Option('Use current permissions',''),...Object.keys(state.facts).map(f=>new Option(f,f)));if(Object.keys(state.facts).includes(held))$('#withhold').value=held;
  $('#events').replaceChildren(...state.events.map(x=>{let r=el('div',undefined,'event');r.append(el('strong',x.action+' · '+x.role),el('small',new Date(x.stamp*1000).toLocaleString()));return r}));
 }
 function edit(field){let cur=$('#field');cur.replaceChildren(...Object.keys(state.options).map(f=>el('option',f)));cur.value=field||'Language';cur.disabled=!!field;fillValues();$('#edit').showModal()}
-function fillValues(){let f=$('#field').value;$('#val').replaceChildren(...state.options[f].map(v=>el('option',v)));if(state.facts[f])$('#val').value=state.facts[f].value}
+function fillValues(){let f=$('#field').value;$('#val').replaceChildren(...state.options[f].map(v=>el('option',v)));if(state.facts[f])$('#val').value=state.facts[f].value;$('#save').textContent=state.facts[f]?.shared.length?'Update for '+state.facts[f].shared.join(' and '):'Save privately'}
 $('#field').onchange=fillValues;$('#add').onclick=()=>edit();
 $('#save').onclick=async()=>{try{await change('save',$('#field').value,$('#val').value);$('#edit').close()}catch(e){report(e.message);$('#edit').close();await reload()}};
 $('#sample').onclick=()=>{$('#statement').value='I struggle with AVL rotations. I prefer Hindi explanations. I am preparing for GATE CS.'};
 function showProposals(){let root=$('#proposals');root.replaceChildren();if(!proposals.length)return;for(let p of proposals){let row=el('div',undefined,'proposal'),label=el('div');label.append(el('strong',p.field+' · '+p.value),el('small',p.once?'One request only':state.facts[p.field]?'Current: '+state.facts[p.field].value+(state.facts[p.field].shared.length?' · existing grants remain: '+state.facts[p.field].shared.join(', '):' · private'):'New private fact'));row.append(label,button(p.once?'Use once':'Approve',async()=>{if(p.once){transient=p.value;$('#once').value=transient;report('One-use preference queued');}else await change('save',p.field,p.value,null,p.rev);proposals=proposals.filter(x=>x!==p);showProposals()}),button('Dismiss',()=>{proposals=proposals.filter(x=>x!==p);showProposals()}));root.append(row)}}
 $('#review').onclick=async()=>{try{const result=await api('extract',{text:$('#statement').value});proposals=result.map(p=>({...p,rev:state.versions[p.field]||0}));showProposals();report(proposals.length?proposals.length+' candidates to review':'No supported facts found. Add a fact manually.')}catch(e){report(e.message)}};
-async function compare(){let args={task:$('#task').value,budget:Number($('#budget').value)},root=$('#apps');root.replaceChildren();for(let role of ['tutor','planner']){let params={...args,role,once:role==='tutor'?($('#once').value||null):null,grant:activeGrant?.role===role?activeGrant.grant:null};const withheld=$('#withhold').value||null;let p=await api('preview',{...params,withheld}),article=el('article',undefined,'app');article.append(el('h2',role==='tutor'?'Tutor':'Revision planner'),el('small',p.size+' bytes · exact recipient packet'),el('pre',JSON.stringify(p.packet,null,2)));let dl=el('dl');for(let [k,v] of Object.entries(p.reasons))dl.append(el('dt',k),el('dd',v));article.append(el('small','Preview decisions (before the next request)'),dl);let outcome=el('div','Ready to run','action');article.append(button('Run fresh request',async()=>{let run=await api('agent-run',params), current=run.packet;article.querySelector('pre').textContent=JSON.stringify(current,null,2);article.querySelector('small').textContent=new TextEncoder().encode(JSON.stringify(current)).length+' bytes · fresh recipient packet';dl.hidden=true;dl.previousElementSibling.textContent='Refresh comparison to see current decisions.';outcome.textContent=current.activity?'Next activity: '+current.activity:'No topic action available. Ask for more context.';let old=article.querySelector('.agent-output');if(old)old.remove();const output=el('div',undefined,'agent-output'), result=run.output;
+async function compare(){let args={task:$('#task').value,budget:Number($('#budget').value)},root=$('#apps');root.replaceChildren();for(let role of ['tutor','planner']){let params={...args,role,once:role==='tutor'?($('#once').value||null):null,grant:activeGrant?.role===role?activeGrant.grant:null};const withheld=$('#withhold').value||null;let p=await api('preview',{...params,withheld}),article=el('article',undefined,'app');article.append(el('h2',role==='tutor'?'Tutor':'Revision planner'));const summary=el('p',describe(p.packet));article.append(summary);const tech=el('details');tech.append(el('summary','Technical details'),el('small',p.size+' bytes'),el('pre',JSON.stringify(p.packet,null,2)));article.append(tech);let dl=el('dl');for(let [k,v] of Object.entries(p.reasons))dl.append(el('dt',k),el('dd',v));article.append(el('small','Why each detail was included or left out'),dl);let outcome=el('div','','action');article.append(button('Run fresh request',async()=>{let run=await api('agent-run',params), current=run.packet;summary.textContent=describe(current);article.querySelector('pre').textContent=JSON.stringify(current,null,2);article.querySelector('small').textContent=new TextEncoder().encode(JSON.stringify(current)).length+' bytes · fresh recipient packet';dl.hidden=true;dl.previousElementSibling.textContent='Refresh comparison to see current decisions.';outcome.textContent=current.activity?'Next activity: '+current.activity:'No topic action available. Ask for more context.';let old=article.querySelector('.agent-output');if(old)old.remove();const output=el('div',undefined,'agent-output'), result=run.output;
 output.append(el('h3',result.title),el('small',result.personalized?'Personalized action':'General action · no topic memory used'));
 if(result.prompt){output.append(el('p',result.prompt));const list=el('ol');result.options.forEach(x=>list.append(el('li',x)));output.append(list);if(result.hint)output.append(el('p','Hint: '+result.hint,'notice'));output.append(el('small',result.language_note));}
 else if(result.steps){const list=el('ol');result.steps.forEach(x=>list.append(el('li',x)));output.append(list,el('small','Next review in '+result.review_in_days+' day(s) · suggested interval'));if(result.goal)output.append(el('p','Goal: '+result.goal,'notice'))}
 else if(result.text)output.append(el('p',result.text));article.append(output);
 if(role==='tutor'){transient='';$('#once').value='';params.once=null}await reload()},'primary'),outcome);root.append(article)}}
-$('#compare').onclick=()=>compare().catch(e=>report(e.message));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',x===b?'page':'false'));document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==b.dataset.tab);if(b.dataset.tab==='handoff')compare().catch(e=>report(e.message));if(b.dataset.tab==='log')reload().catch(e=>report(e.message));if(b.dataset.tab==='practice')refreshEvidence().catch(e=>report(e.message))});
-reload().catch(e=>report(e.message+' — open the owner URL printed by server.py.'));
+$('#compare').onclick=()=>compare().catch(e=>report(e.message));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-current',x===b?'page':'false'));document.querySelectorAll('.screen').forEach(x=>x.hidden=x.id!==b.dataset.tab);if(b.dataset.tab==='today'){if(mode==='tutor')showIntro();else drawPlan()}if(b.dataset.tab==='handoff')compare().catch(e=>report(e.message));if(b.dataset.tab==='log')reload().catch(e=>report(e.message));if(b.dataset.tab==='practice')refreshEvidence().catch(e=>report(e.message))});
+reload().then(()=>{$('#subject').replaceChildren(...state.topics.map(t=>new Option(t,t)));drawPlan()}).catch(e=>report(e.message+' — open the owner URL printed by server.py.'));
 
 let activeQuestion=null, selection=null, assisted=false, currentReceipt=null, privateMode=false;
 async function openQuestion(index=0){
@@ -101,10 +101,118 @@ $('#cancel-grant').onclick=async()=>{try{
 
 $('#export-memory').onclick=async()=>{try{
  const data=await api('export'),url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
- const a=el('a');a.href=url;a.download='carryleaf-memory.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);report('Exported current facts. Keep the file private; previously exported copies cannot be recalled.');
+ const a=el('a');a.href=url;a.download='studyrelay-memory.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);report('Exported current facts. Keep the file private; previously exported copies cannot be recalled.');
 }catch(e){report(e.message)}};
 $('#import-memory').onclick=()=>$('#import-file').click();
 $('#import-file').onchange=async()=>{try{
- const f=$('#import-file').files[0];if(!f)return;if(f.size>6000)throw Error('Choose a Carryleaf JSON export under 6 KB.');
+ const f=$('#import-file').files[0];if(!f)return;if(f.size>6000)throw Error('Choose a StudyRelay JSON export under 6 KB.');
  await reload();proposals=await api('import',{data:JSON.parse(await f.text())});showProposals();report(proposals.length?proposals.length+' imported facts to review; nothing has been saved.':'No differing facts to review.');$('#proposals').scrollIntoView({block:'nearest'});
 }catch(e){report(e.message)}finally{$('#import-file').value=''}};
+
+function describe(packet){
+ return [packet.topic,packet.activity,packet.language,packet.goal].filter(Boolean).join(' · ')||'No saved details will be shared.';
+}
+const dayKey=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+function dayAfter(n){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+n);return dayKey(d)}
+const dayLabel=s=>new Date(s+'T12:00:00').toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});
+let mode='exam', plans={}, saved=false;
+const key='studyrelay.plans.v1';
+try{const raw=localStorage.getItem(key);if(raw){plans=JSON.parse(raw);saved=true}}catch{}
+$('#deadline').min=dayAfter(0);$('#deadline').max=dayAfter(365);$('#deadline').value=dayAfter(3);
+const agenda=$('#agenda'), say=t=>$('#plan-status').textContent=t;
+function persist(){
+ try{if(saved)localStorage.setItem(key,JSON.stringify(plans));else localStorage.removeItem(key)}
+ catch{saved=false;say('Browser storage is unavailable. Keep this tab open or copy your plan.')}
+}
+function shareText(parent,body){
+ const draft=el('textarea');draft.value=body;draft.setAttribute('aria-label','Editable message');draft.rows=5;
+ parent.append(draft,button('Copy text',async()=>{try{await navigator.clipboard.writeText(draft.value);say('Copied. You choose where to paste it.')}catch{draft.focus();draft.select();say('Select Copy in your browser to copy the text.')}}));
+}
+function showIntro(){
+ agenda.replaceChildren(el('h2',mode==='tutor'?'Review before you share':'Your next session'));
+ const tips={exam:'Enter the topics on your exam. Put the hardest ones first. We’ll divide the available time and make a checklist for each day.',miss:'List the lectures you missed. You’ll get a catch-up plan and an editable message asking a classmate for the notes.',tutor:'Choose a topic and describe where you got stuck. Your draft will include only the preferences and progress you’ve allowed the tutor to see.'};
+ agenda.append(el('p',tips[mode]));
+ if(mode!=='tutor')agenda.append(el('small','Plans stay in this tab unless you choose to save them. No messages are sent automatically.'));
+}
+function restoreForm(){
+ const p=plans[mode];$('#course').value=p?.course||'';$('#syllabus').value=p?.topics.join('\n')||'';$('#deadline').value=p?.end||dayAfter(3);$('#minutes').value=p?.minutes||30;
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{
+ mode=b.dataset.mode;say('');document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+ $('#plan').hidden=mode==='tutor';$('#brief').hidden=mode!=='tutor';
+ $('#plan-title').textContent=mode==='exam'?'Fit revision into your week':'Catch up at your own pace';
+ $('#topic-label').textContent=mode==='exam'?'Topics, hardest first · one per line':'Missed lectures · one per line';
+ if(mode==='tutor')showIntro();else{restoreForm();drawPlan()}
+});
+$('#example').onclick=()=>{$('#course').value='Data structures';$('#syllabus').value='AVL rotations\nB-trees\nHashing';$('#minutes').value=25;$('#deadline').value=dayAfter(2);$('#plan').requestSubmit()};
+function schedule(p){
+ const available=1+Math.round((Date.parse(p.end)-Date.parse(dayAfter(0)))/86400000);
+ const remaining=p.topics.filter(t=>!p.done.includes(t));
+ const total=available*p.minutes;
+ if(remaining.length===0)return [];
+ if(available<1||available>366||remaining.length*5>total)return null;
+ const rows=[];
+ // Split the available minutes across unfinished topics, then at calendar boundaries.
+ let offset=0;
+ remaining.forEach((topic,i)=>{
+  let left=Math.floor(total/remaining.length)+(i<total%remaining.length?1:0);
+  while(left>0){
+   const n=Math.min(left,p.minutes-offset%p.minutes),date=dayAfter(Math.floor(offset/p.minutes));
+   rows.push({date,topic,n,last:n===left});offset+=n;left-=n;
+  }
+ });
+ return rows;
+}
+$('#plan').onsubmit=e=>{
+ e.preventDefault();const course=$('#course').value.trim(),topics=[...new Set($('#syllabus').value.split('\n').map(t=>t.trim()).filter(Boolean))];
+ if(!course||!topics.length||topics.length>50)return say('Add a subject and 1–50 topics, one per line.');
+ const p={course,topics,end:$('#deadline').value,minutes:Number($('#minutes').value),done:[],blocks:[]};
+ const previous=plans[mode];if(previous?.course===course)p.done=previous.done.filter(t=>topics.includes(t));
+ p.blocks=schedule(p);if(!p.blocks)return say('Allow at least five minutes per topic. Add time, extend the deadline or narrow your list.');
+ plans[mode]=p;persist();say('Plan updated. Tick a session when you finish it.');drawPlan();
+};
+function drawPlan(){
+ const p=plans[mode];if(!p)return showIntro();
+ const rows=p.blocks, left=rows.filter(x=>!x.checked);
+ const h=el('h2',p.course);agenda.replaceChildren(h,el('p',p.done.length+' of '+p.topics.length+' topics finished · '+p.minutes+' min/day','notice'));
+ const progress=el('progress');progress.max=p.topics.length;progress.value=p.done.length;progress.setAttribute('aria-label','Topics completed');agenda.append(progress);
+ if(!left.length)agenda.append(el('p','You finished this plan. Try recalling the main ideas without notes.'));
+ if(left.some(r=>r.date<dayAfter(0)))agenda.append(el('p','You have unfinished sessions from earlier days. Update the plan to redistribute the remaining topics.'));
+ let date='';
+ for(const r of rows){
+  if(date!==r.date){date=r.date;agenda.append(el('h3',dayLabel(date)))}
+  const label=el('label',undefined,'session'),box=el('input');box.type='checkbox';box.checked=!!r.checked;
+  const title=el('span',r.topic);title.append(el('small',mode==='miss'?'Read notes, then list one open question':r.last?'Recall it without notes, then check your answer':'Review an example and explain each step'));
+  label.append(box,title,el('strong',r.n+' min'));agenda.append(label);
+  box.onchange=()=>{r.checked=box.checked;p.done=p.topics.filter(t=>rows.some(x=>x.topic===t)?rows.filter(x=>x.topic===t).every(x=>x.checked):p.done.includes(t));persist();drawPlan()};
+ }
+ const next=left.find(r=>state?.topics.includes(r.topic));
+ if(next)agenda.append(button('Practice '+next.topic,async()=>{document.querySelector('[data-tab=practice]').click();$('#practice-topic').value=next.topic;await openQuestion()},'primary'));
+ const controls=el('div',undefined,'line controls');
+ controls.append(button(saved?'Stop saving plans':'Save plans on this browser',()=>{saved=!saved;persist();drawPlan();say(saved?'Both plans are saved in this browser. Anyone with this browser profile can see them.':'Saved browser copies removed. Current plans remain open in this tab.')}),button('Clear plan',()=>{if(confirm('Remove this plan and its progress?')){delete plans[mode];persist();restoreForm();drawPlan();say('Plan removed.')}},'delete'));
+ agenda.append(controls);
+ const details=el('details');details.append(el('summary',mode==='miss'?'Ask a classmate for notes':'Copy remaining sessions'));
+ shareText(details,mode==='miss'?'Hey, I missed part of '+p.course+'. Could you share the notes or assignment details for '+p.topics.join(', ')+'? Thanks!':p.course+'\n'+left.map(r=>dayLabel(r.date)+' · '+r.topic+' · '+r.n+' min').join('\n'));agenda.append(details);
+}
+$('#brief').onsubmit=async e=>{
+ e.preventDefault();const topic=$('#subject').value,ask=$('#stuck').value.trim();if(!ask||!topic)return say('Choose a topic and add your question.');
+ try{const {packet}=await api('preview',{task:topic,role:'tutor'});if(mode!=='tutor')return;
+ agenda.replaceChildren(el('h2','Your tutor message'),el('p','Review and edit before copying. A copied message stays outside StudyRelay.','notice'));
+ shareText(agenda,['I’m studying '+topic+'.',ask,packet.activity?'Please start with a '+packet.activity+'.':'',packet.language?'Please explain in '+packet.language+'.':''].filter(Boolean).join('\n'));
+ }catch(e){say(e.message)}
+};
+restoreForm();drawPlan();
+const canvas=$('#motif'),ctx=canvas.getContext('2d');
+function paint(t){
+ ctx.clearRect(0,0,540,360);
+ for(let j=0;j<3;j++){
+  ctx.save();ctx.translate(235+j*45,185-j*13);ctx.rotate(-.34+j*.27+.04*Math.sin(t/1500+j));
+  ctx.fillStyle=['#164938','#f2a453','#fffcf0'][j];ctx.strokeStyle='#153b2e';ctx.lineWidth=3;
+  ctx.beginPath();ctx.roundRect(-113,-119,226,238,12);ctx.fill();ctx.stroke();
+  if(j===2){ctx.fillStyle='#174b36';ctx.fillRect(-80,-78,94,13);for(let k=0;k<4;k++){ctx.fillStyle='#b7c5b0';ctx.fillRect(-79,-30+k*27,k===3?91:155,4)}
+  ctx.fillStyle='#e67f32';ctx.beginPath();ctx.arc(78,81,41,0,2*Math.PI);ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(57,80);ctx.lineTo(73,96);ctx.lineTo(100,65);ctx.stroke()}
+  ctx.restore();
+ }
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(paint)
+}
+paint(0);

@@ -24,5 +24,5 @@ def main():
         msg=prompt(packet,a.task)
         res=model.create_chat_completion(messages=[{'role':'user','content':msg}],max_tokens=12,temperature=0)
         result.update(answer=res['choices'][0]['message']['content'],usage=res['usage'],context_tokens=len(model.tokenize(compact(packet).encode(),add_bos=False)))
-    print(json.dumps(result,ensure_ascii=False))
+    print(json.dumps(result,ensure_ascii=True))
 if __name__=='__main__':main()

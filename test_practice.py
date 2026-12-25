@@ -130,7 +130,7 @@ class Practice(unittest.TestCase):
         self.book.change('student','share','Language',1,role='tutor')
         url=f'http://127.0.0.1:{self.srv.server_port}'
         def run(token):
-            return json.loads(subprocess.check_output([sys.executable,'client.py','--url',url,'--task','AVL','--agent'],env={**os.environ,'CARRYLEAF_TOKEN':token},text=True,timeout=10))
+            return json.loads(subprocess.check_output([sys.executable,'-X','utf8','client.py','--url',url,'--task','AVL','--agent'],env={**os.environ,'CARRYLEAF_TOKEN':token},encoding="utf-8",timeout=10))
         t,p=run('t'),run('p')
         self.assertEqual(t['output']['kind'],'exercise')
         self.assertEqual(p['output']['kind'],'plan')
