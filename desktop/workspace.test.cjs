@@ -32,7 +32,7 @@ test('approved edit commits, stale workspace blocked',()=>fixture(async(ws,root)
  const pending=await ws.draft('draft.md','text');ws.clear();await assert.rejects(ws.commit(pending))
 }));
 test('no arbitrary execution or unsafe app open',()=>fixture(async(ws,root)=>{
- await fs.writeFile(path.join(root,'code.py'),'print(1)');await assert.rejects(ws.openable('code.py'));assert.equal(await ws.openable('lecture.md'),path.join(root,'lecture.md'));await assert.rejects(ws.draft('script.py','x'));await assert.rejects(ws.draft('AGENTS.md','x'))
+ await fs.writeFile(path.join(root,'code.py'),'print(1)');await assert.rejects(ws.openable('code.py'));assert.equal(await ws.openable('lecture.md'),await fs.realpath(path.join(root,'lecture.md')));await assert.rejects(ws.draft('script.py','x'));await assert.rejects(ws.draft('AGENTS.md','x'))
 }));
 test('oversized files rejected',()=>fixture(async(ws,root)=>{
  await fs.writeFile(path.join(root,'large.txt'),Buffer.alloc(1024*1024+1));await assert.rejects(ws.read('large.txt'))
