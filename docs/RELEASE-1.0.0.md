@@ -12,3 +12,7 @@ Extract the entire Windows x64 ZIP and open StudyPilot.exe. The portable app bun
 
 ## Known limits
 The temporary shared model worker expires December 31, 2026; configure a compatible HTTPS worker to continue AI inference. Local study tools still work independently. Provider-side prompt handling is outside this app's control; avoid sending personal data. This has not undergone independent security review. Local file checks are defense-in-depth, not a hardened filesystem sandbox against hostile concurrent local processes. Full web search needs a Brave API key. Windows release builds from the CI workflow are published only after the packaged native smoke test passes.
+
+A dedicated Fly Sprite is configured separately from the portable desktop package.
+See [the inference worker](../hosted/sprite-worker/README.md) for deployment,
+budget and access configuration. Never bundle the service access token.

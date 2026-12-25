@@ -9,3 +9,5 @@ dist/
 desktop/mascot.bundle.js
 *.log
 desktop/dialogue.bundle.js
+hosted/sprite-worker/backend/state/
+*.gguf

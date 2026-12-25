@@ -1,11 +1,19 @@
 const $=s=>document.querySelector(s), el=(t,txt,cls)=>{let n=document.createElement(t);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
 let token=location.hash.slice(1)||sessionStorage.getItem('carryleaf-token');if(location.hash){sessionStorage.setItem('carryleaf-token',token);history.replaceState(null,'',location.pathname)}
-let state, transient='', proposals=[], activeGrant=null;
+let state, transient='', proposals=[], activeGrant=null, mutation=null, stateGeneration=0;
 async function api(path,data={}){let r=await fetch('/api/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data)});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
 function report(msg){$('#message').textContent=msg}
 function button(label,fn,cls='secondary'){let b=el('button',label,cls);b.onclick=async()=>{try{await fn()}catch(e){report(e.message);if(state)await reload().catch(()=>{})}};return b}
-async function reload(){state=await api('state');render()}
-async function change(op,field,value,role,rev=state.versions[field]||0){state=await api('change',{op,field,value,role,rev});render();report(op==='forget'?'Forgotten. Previous external copies may still exist.':'Saved. Future requests use the new state.')}
+async function reload(){if(mutation)await mutation.catch(()=>{});const id=++stateGeneration,next=await api('state');if(id===stateGeneration&&!mutation){state=next;render()}}
+async function change(op,field,value,role,rev=state.versions[field]||0){
+ if(mutation)throw Error('Wait for the current change to finish.');
+ ++stateGeneration;
+ const controls=[...document.querySelectorAll('#facts button, #proposals button, #save')];
+ controls.forEach(b=>b.disabled=true);
+ mutation=api('change',{op,field,value,role,rev});
+ try{state=await mutation;render();report(op==='forget'?'Forgotten. Previous external copies may still exist.':'Saved. Future requests use the new state.')}
+ finally{mutation=null;controls.forEach(b=>b.disabled=false)}
+}
 function render(){
  const root=$('#facts');root.replaceChildren();let fs=Object.values(state.facts);
  if(!fs.length)root.append(el('div','No saved facts yet. Review a note to get started.','empty'));

@@ -34,6 +34,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m pip install "playwright==1.62.0" "pypdf==6.21.4"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install -r hosted/sprite-worker/backend/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python -m playwright install chromium
       - name: Unit, regression and browser tests
         shell: pwsh
@@ -48,6 +50,10 @@ jobs:
             python $script
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+      - name: Inference worker offline API regression
+        shell: pwsh
+        working-directory: hosted/sprite-worker/backend
+        run: python -m unittest -v test_api
       - name: Build and verify portable Windows app
         shell: pwsh
         run: |
