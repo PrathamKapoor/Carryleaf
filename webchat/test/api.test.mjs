@@ -24,3 +24,9 @@ test('DNS pinning only allows public IPv4 addresses',()=>{
  for(const ip of ['127.0.0.1','10.0.0.1','192.168.0.1','172.31.0.1','169.254.169.254','100.64.0.1','192.0.2.1','198.18.0.1','203.0.113.1','224.0.0.1','::1'])assert.equal(isPublicIPv4(ip),false);
  assert.equal(isPublicIPv4('8.8.8.8'),true);
 });
+
+test('short prompts use smaller generation budgets and Unicode bytes are capped',()=>{
+ assert.equal(validateChat({...request,message:'What is 5 x 5?'}).payload.max_tokens,96);
+ assert.equal(validateChat(request).payload.max_tokens,192);
+ assert.throws(()=>validateChat({...request,message:'आ'.repeat(1200)}));
+});

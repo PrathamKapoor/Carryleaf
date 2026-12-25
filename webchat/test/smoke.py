@@ -23,14 +23,14 @@ try:
             page.goto(f'http://127.0.0.1:{server.server_port}');expect(page.locator('#pip-canvas')).to_have_attribute('data-rendered','true',timeout=20000)
             page.locator('.pip-panel details').evaluate('(el)=>el.open=true');page.select_option('#pip-hat','cap');expect(page.locator('#pip-canvas')).to_have_attribute('data-hat','cap')
             page.locator('#chat-upload').set_input_files(str(doc))
-            expect(page.locator('#chat-file-text')).to_contain_text('subtree heights');page.click('#chat-link');expect(page.locator('#chat-count')).to_have_text('1')
+            expect(page.locator('#chat-file-text')).to_contain_text('subtree heights');expect(page.locator('#storage-budget')).to_contain_text('256 KB local budget');page.click('#chat-link');expect(page.locator('#chat-count')).to_have_text('1')
             page.fill('#syllabus-url','https://example.edu/syllabus');page.click('#syllabus-fetch');expect(page.locator('#chat-file-text')).to_contain_text('Trees and hashing');page.click('#chat-link')
             page.fill('#chat-question','Explain AVL rotation.');page.click('#chat-review');expect(page.locator('#chat-outbound')).to_have_value(__import__('re').compile('.*subtree heights.*Trees and hashing.*',__import__('re').S));assert not outbound
             page.click('#chat-send');expect(page.locator('.chat-message.pip .body')).to_contain_text('Compare the heights.');assert len(outbound)==1 and outbound[0]['confirm'] is True
             page.fill('#chat-question','Give me a hint.');page.click('#chat-review');expect(page.locator('#chat-outbound')).to_have_value(__import__('re').compile('.*Recent discussion.*Compare the heights.*',__import__('re').S));page.click('#chat-cancel');assert len(outbound)==1
             expect(page.locator('#pip-canvas')).to_have_attribute('data-emotion','listening')
             page.select_option('#idle-limit','5');page.evaluate('window.originalNow=Date.now;Date.now=()=>window.originalNow()+360001')
-            expect(page.locator('#chat-count')).to_have_text('0',timeout=5000);expect(page.locator('#chat-folder-label')).to_have_text('0 materials · local browser');expect(page.locator('#chat-status')).to_contain_text('Session erased');expect(page.locator('#chat-thread .chat-message')).to_have_count(0);expect(page.locator('#chat-outbound')).to_have_value('')
+            expect(page.locator('#chat-count')).to_have_text('0',timeout=5000);expect(page.locator('#chat-folder-label')).to_have_text('0 materials · local browser');expect(page.locator('#storage-budget')).to_have_text('0 KB / 256 KB local budget');expect(page.locator('#chat-status')).to_contain_text('Session erased');expect(page.locator('#chat-thread .chat-message')).to_have_count(0);expect(page.locator('#chat-outbound')).to_have_value('')
             assert not errors,errors
             if os.getenv('CHAT_SHOT') and width==1440:page.screenshot(path=os.environ['CHAT_SHOT'],full_page=True)
             print('PASS web chat material import, syllabus link, review gate, follow-up, animated mascot, wardrobe and idle erasure',width,flush=True);page.close()
