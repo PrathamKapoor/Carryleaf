@@ -68,6 +68,20 @@ class GuideTest(unittest.TestCase):
             self.assertIn("appears twice",result["reference"])
             self.assertEqual(result["reply"],"Check matching rows.")
 
+    def test_configured_cloud_origin(self):
+        with patch.dict("os.environ",{"STUDYPILOT_MODEL_URL":"https://example.org","STUDYPILOT_MODEL_TOKEN":"secret"}), patch("guide.urllib.request.build_opener") as build:
+            response=MagicMock()
+            response.headers.get_content_type.return_value="text/event-stream"
+            response.readline.side_effect=stream({"event":"text","text":"Try recall."},{"event":"done","tier":"1.7b"}).readline
+            opened=build.return_value.open
+            opened.return_value.__enter__.return_value=response
+            self.assertEqual(guide.config()["cloud"],True)
+            guide.ask(dict(source="cloud",message="Study",confirm=True))
+            request=opened.call_args.args[0]
+            self.assertEqual(request.full_url,"https://example.org/api/chat")
+            self.assertEqual(request.get_header("Authorization"),"Bearer secret")
+        with patch.dict("os.environ",{"STUDYPILOT_MODEL_URL":"http://example.org"}):
+            self.assertFalse(guide.config()["cloud"])
     def test_no_reference_for_unrelated_or_ambiguous_topic(self):
         self.assertEqual(guide.reference("Explain calculus"),"")
         self.assertEqual(guide.reference("AVL and CNOT"),"")

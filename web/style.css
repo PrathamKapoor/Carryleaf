@@ -36,3 +36,14 @@ footer{padding-bottom:92px}
 @media(prefers-reduced-motion:no-preference){.pip-face{animation:floatpip 4s ease-in-out infinite}.pip-face i:after{animation:blinkpip 5s infinite}#pip.busy .pip-face{animation:floatpip .65s ease-in-out infinite}@keyframes floatpip{0%,100%{transform:translateY(1px) rotate(-5deg)}50%{transform:translateY(-3px) rotate(5deg)}}@keyframes blinkpip{0%,46%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.04)}}}
 
 .pip-identity{display:flex;gap:10px;align-items:center}.pip-identity h2{margin:0}.pip-identity .pip-face{flex:none}
+
+.focus-clock{font-variant-numeric:tabular-nums;font-size:clamp(42px,7vw,70px);font-weight:650;letter-spacing:-.05em;line-height:1.1;margin:12px 0}
+#focus-progress{width:100%;height:9px;accent-color:#df6e23}
+#focus-active .line{flex-wrap:wrap}#focus-history{max-height:500px;overflow:auto}
+#pip-time{font-size:11px;font-variant-numeric:tabular-nums;color:#ffcc8d}
+#pip-research{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+#pip-research summary{font-weight:600;cursor:pointer}#pip-search{margin-top:10px}
+#pip-search .line{flex-wrap:wrap;gap:5px;margin:5px 0}
+#pip-open-search,.pip-source a{color:var(--green);text-decoration:underline;overflow-wrap:anywhere}
+.pip-source{padding:10px 0;border-bottom:1px solid var(--line)}.pip-source p{font-size:12px}
+.file-location{display:block;color:var(--muted);margin:4px 0}.file-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;max-height:160px;overflow:auto}#file-list{overflow-wrap:anywhere}

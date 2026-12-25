@@ -49,6 +49,11 @@ class Practice(unittest.TestCase):
         self.assertEqual(self.api('guide',data,'p')[0],403)
         self.assertEqual(self.api('guide',data)[0],400)
         self.assertEqual(self.api('guide',data,'unknown')[0],401)
+    def test_workspace_tools_owner_only(self):
+        for route in ('search','files/extract'):
+            self.assertEqual(self.api(route,{},'t')[0],403)
+            self.assertEqual(self.api(route,{},'p')[0],403)
+            self.assertEqual(self.api(route,{},'o')[0],400)
     def test_shared_agent_cannot_grade(self):
         self.assertEqual(self.api('practice/evidence',{},'t')[0],403)
         self.assertEqual(self.api('practice/grade',{},'p')[0],403)

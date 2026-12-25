@@ -1,6 +1,8 @@
 """Loopback-only service for fictional learning records. Standard library."""
 import argparse
 import guide
+import sources
+import studyfiles
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -64,7 +66,9 @@ def create_server(path, port=0, identities=None):
             owner,auth=identity
             try:
                 length=int(self.headers.get('Content-Length','0'))
-                if not 0 < length <= 8192 or self.headers.get('Content-Type')!='application/json':raise ValueError()
+                route=urlsplit(self.path).path
+                cap=1_410_000 if route=='/api/files/extract' and auth=='owner' else 8192
+                if not 0 < length <= cap or self.headers.get('Content-Type')!='application/json':raise ValueError()
                 b=json.loads(self.rfile.read(length))
                 if not isinstance(b,dict):raise ValueError()
                 route=urlsplit(self.path).path
@@ -76,6 +80,9 @@ def create_server(path, port=0, identities=None):
                     if auth!='owner':return self.respond(403,{'error':'Owner required'})
                     if route=='/api/state':result=book.state(owner)
                     elif route=='/api/guide':result=guide.ask(b)
+                    elif route=='/api/guide/config':result=guide.config()
+                    elif route=='/api/search':result=sources.acquire(b)
+                    elif route=='/api/files/extract':result=studyfiles.extract(b)
                     elif route=='/api/extract':
                         if not isinstance(b['text'],str) or len(b['text'])>4000:raise ValueError()
                         result=extract(b['text'])
