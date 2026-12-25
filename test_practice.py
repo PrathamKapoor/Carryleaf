@@ -43,6 +43,12 @@ class Practice(unittest.TestCase):
         r=self.answer();self.assertEqual(self.save(r)[0],200);self.assertEqual(self.save(r)[0],409)
         self.assertEqual(self.api('practice/save',{'receipt':r['receipt']+'x'})[0],400)
         self.assertEqual(self.api('practice/save',{'receipt':r['receipt']},'o2')[0],400)
+    def test_guide_owner_required(self):
+        data=dict(source='local',message='Explain AVL',confirm=False)
+        self.assertEqual(self.api('guide',data,'t')[0],403)
+        self.assertEqual(self.api('guide',data,'p')[0],403)
+        self.assertEqual(self.api('guide',data)[0],400)
+        self.assertEqual(self.api('guide',data,'unknown')[0],401)
     def test_shared_agent_cannot_grade(self):
         self.assertEqual(self.api('practice/evidence',{},'t')[0],403)
         self.assertEqual(self.api('practice/grade',{},'p')[0],403)

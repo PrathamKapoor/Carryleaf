@@ -1,5 +1,6 @@
 """Loopback-only service for fictional learning records. Standard library."""
 import argparse
+import guide
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -74,6 +75,7 @@ def create_server(path, port=0, identities=None):
                 else:
                     if auth!='owner':return self.respond(403,{'error':'Owner required'})
                     if route=='/api/state':result=book.state(owner)
+                    elif route=='/api/guide':result=guide.ask(b)
                     elif route=='/api/extract':
                         if not isinstance(b['text'],str) or len(b['text'])>4000:raise ValueError()
                         result=extract(b['text'])
@@ -106,6 +108,7 @@ def create_server(path, port=0, identities=None):
                         if route=='/api/agent-run':result=dict(packet=result,output=execute(b['role'],b['task'],result))
                     else:return self.respond(404,{'error':'Not found'})
                 self.respond(200,result)
+            except guide.Unavailable as e:self.respond(503,dict(error=str(e)))
             except Conflict:self.respond(409,{'error':'This record changed. Refresh before editing.'})
             except (KeyError,ValueError,TypeError,AttributeError):self.respond(400,{'error':'Invalid request'})
     server=ThreadingHTTPServer(('127.0.0.1',port),Handler)

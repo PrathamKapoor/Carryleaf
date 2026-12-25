@@ -34,13 +34,27 @@ The tutor and revision planner have distinct credentials and only receive the au
 
 The owner may export current facts as reviewed JSON and import another snapshot as candidates; no grants or evidence travel. Seven study topics and 28 original multiple-choice questions are included. Evidence remains private; the learner approves progress before shared memory changes. Private practice never records results or reads profile data for grading. Attempt receipts are signed and bound to a current topic revision; replay/stale receipts are rejected. Supported review intervals (1, 3, 7 days) are transparent heuristics. Hints and the assisted/unaided label are self-reported in this prototype, not proof of academic mastery.
 
+## Pip – the study guide
+
+Open the animated bookmark in the bottom-right corner. Pip offers context-sensitive shortcuts, guidance for missed classes, revision and practice, and optional study nudges when a plan item is completed or an answer is checked. These are local rules, with no background model calls or monitoring outside the workspace.
+
+For questions that need an AI explanation, select a model location, type a question (or insert the current task), review the text and send it. The default is your own computer. Run the FastAPI backend from [PocketAI V3](https://github.com/PrathamKapoor/PocketAI_v3) on loopback port 8080, using its backend setup instructions. For example, after installing its dependencies and downloading its supported 1.7B model, launch the API from its backend directory:
+
+~~~sh
+.venv/bin/python -m uvicorn api:app --host 127.0.0.1 --port 8080 --workers 1 --no-access-log
+~~~
+
+Or explicitly select the shared **Fly demo** endpoint, which is scheduled to expire December 31, 2026 at 10:30 AM IST. This reuses the existing PocketAI V3 Sprites instance and its LFM3 1.7B quantized model. Its limits (6 starts per minute, 36 in a rolling day, one active generation) are shared with PocketAI itself. The demo may be unavailable sooner. No new cloud resources are created. Ongoing free hosting depends on the Fly account's actual plan and credits.
+
+Only the submitted question, a short instruction and a matching built-in course note are sent to the selected backend. No profile, history or grants are attached. The UI disables model requests in private practice. Course notes are shown separately from generated answers; the small model can still be wrong or incomplete. Pip cannot update records, grade answers or grant permissions. If the model is down, the rest of StudyRelay continues working.
+
 ## Tests
 ~~~sh
 python -m unittest -v
 python evaluate.py
 ~~~
 
-For Chromium UI tests, install Playwright in a virtual environment and its Chromium browser, then run `python smoke.py` and `python smoke_learning.py`, followed by `python smoke_today.py`. Set CHROMIUM to an installed Chromium executable if needed.
+For Chromium UI tests, install Playwright in a virtual environment and its Chromium browser, then run `python smoke.py` and `python smoke_learning.py`, followed by `python smoke_today.py` and `python smoke_pip.py`. The last script uses no remote calls by default. Set `PIP_LIVE=1` only for an intentional one-question live smoke test (it consumes the shared demo quota). Set CHROMIUM to an installed Chromium executable if needed.
 
 ### Local model experiment (optional)
 Install llama-cpp-python in a virtual environment. Download GGUF models from their original repositories. Qwen 2.5 0.5B Instruct Q4_K_M from [Qwen](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF) and SmolLM2 360M Instruct Q4_K_M from [bartowski](https://huggingface.co/bartowski/SmolLM2-360M-Instruct-GGUF). Weights are not bundled. Run:

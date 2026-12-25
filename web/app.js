@@ -216,3 +216,91 @@ function paint(t){
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(paint)
 }
 paint(0);
+
+// Pip observes a few explicit workspace events. Only an approved question can leave this tab.
+const panel=$('#pip-panel'), toggleGuide=$('#pip-toggle'), msg=$('#pip-message');
+const guidePage=()=>document.querySelector('[data-tab][aria-current=page]').dataset.tab;
+const privatePractice=()=>guidePage()==='practice' && $('#private-practice').checked;
+function guideTip(){
+ const tab=guidePage();
+ if(tab==='practice'){
+  if(privatePractice())return 'Private practice is on. You can use hints here without contacting a model.';
+  if(!$('#feedback').hidden)return $('#feedback-title').textContent==='Correct.'?'Try the next question without a hint.':'Read the explanation, then try explaining the rule in your own words.';
+  return 'Start with one question. If you need a clue, use the hint before checking your answer.';
+ }
+ if(tab==='desk')return 'Save only what you want future tutors to know. New details start private.';
+ if(tab==='handoff')return 'Preview what each tool can see. Try leaving one detail out and compare.';
+ if(tab==='log')return 'Check which tools used your study details. You can change access in Memory.';
+ if(mode==='tutor')return 'Describe exactly where you got stuck. Review the message before copying it.';
+ const next=plans[mode]?.blocks.find(r=>!r.checked);
+ if(next)return next.date<dayAfter(0)?'Behind schedule? Update your deadline and rebuild to spread out unfinished topics.':'Your next block is '+next.n+' minutes. Start by writing down what you can recall.';
+ return plans[mode]?'You finished the plan. Try a short recall check.':'Choose an exam deadline, catch up on missed classes or prepare a message for a new tutor.';
+}
+function renderPip(){
+ const tab=guidePage(),actions=$('#pip-actions');actions.replaceChildren();
+ $('#pip-tip').textContent=guideTip();
+ const go=(label,target,sub)=>actions.append(button(label,()=>{
+  closePip();document.querySelector('[data-tab="'+target+'"]').click();
+  if(sub)document.querySelector('[data-mode="'+sub+'"]').click();
+  $('.work').scrollIntoView({block:'start'});
+ }));
+ if(tab!=='today')go('My plan','today');
+ if(tab!=='practice')go('Practice','practice');
+ if(tab==='today'){go('Missed class','today','miss');go('New tutor','today','tutor')}
+ if(tab==='practice'&&activeQuestion&&!$('#question-card').hidden){
+  if($('#feedback').hidden)actions.append(button('Show hint',()=>{closePip();$('#show-hint').click();$('#hint-text').scrollIntoView({block:'center'})}));
+  else actions.append(button('Next question',()=>{closePip();$('#next-question').click()}));
+ }
+ if(tab!=='desk')go('Memory','desk');
+ $('#pip-form').hidden=privatePractice();
+ $('#pip-context').disabled=!(tab==='practice'&&activeQuestion||tab==='today'&&plans[mode]?.blocks.some(r=>!r.checked));
+ disclose();
+}
+function disclose(){
+ const remote=$('#pip-source').value==='demo';
+ $('#pip-disclose').textContent=remote?'Send only the text above and a study instruction and any matching course note to the shared Fly worker. Avoid personal details. Demo ends 31 Dec, 10:30 am IST.':'Uses the PocketAI V3 server on this computer, port 8080. Only your message and a study instruction and any matching course note are sent.';
+ $('#pip-submit').textContent=remote?'Send to Fly demo':'Ask locally';
+}
+function closePip(){
+ generation++;panel.hidden=true;toggleGuide.setAttribute('aria-expanded','false');msg.value='';$('#pip-answer').textContent='';$('#pip-source').value='local';toggleGuide.focus();
+}
+toggleGuide.onclick=()=>{
+ if(!panel.hidden)return closePip();
+ $('#pip-note').hidden=true;panel.hidden=false;toggleGuide.setAttribute('aria-expanded','true');renderPip();$('#pip-close').focus();
+};
+$('#pip-close').onclick=closePip;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)closePip()});
+$('#pip-source').onchange=disclose;
+$('#pip-context').onclick=()=>{
+ if(privatePractice())return;
+ const next=plans[mode]?.blocks.find(r=>!r.checked);
+ const task=guidePage()==='practice'&&activeQuestion?'Practice: '+activeQuestion.prompt:next?'Help me study '+next.topic+' in '+next.n+' minutes.':'';
+ msg.value=(task+'\n'+msg.value).slice(0,700);msg.focus();
+};
+let generation=0;
+$('#pip-form').onsubmit=async e=>{
+ e.preventDefault();if(privatePractice()||!msg.value.trim())return;
+ const source=$('#pip-source').value, id=++generation, item=activeQuestion;
+ const out=$('#pip-answer'),submit=$('#pip-submit');
+ submit.disabled=true;$('#pip').classList.add('busy');out.textContent='Asking PocketAI…';out.scrollIntoView({block:'nearest'});
+ try{
+  const r=await api('guide',{message:msg.value.trim(),source,confirm:true});
+  if(id===generation&&!panel.hidden&&guidePage()==='practice'&&item&&activeQuestion===item&&$('#feedback').hidden)assisted=true;
+  if(id===generation&&!panel.hidden)out.textContent=(r.reference?'Course note\n'+r.reference+'\n\n':'')+'PocketAI · 1.7B · '+(source==='demo'?'Fly':'Local')+' · Check the explanation\n'+r.reply+(r.truncated?'\nResponse reached the length limit.':'');
+ }catch(error){if(id===generation&&!panel.hidden)out.textContent=error.message+' '+guideTip()}
+ finally{submit.disabled=false;$('#pip').classList.remove('busy');if(!panel.hidden)out.scrollIntoView({block:'nearest'})}
+};
+$('#pip-watch').onchange=()=>{$('#pip-note').hidden=true};
+function nudge(text){
+ if(!$('#pip-watch').checked||!panel.hidden||privatePractice())return;
+ const note=$('#pip-note');note.textContent=text;note.hidden=false;
+ clearTimeout(nudge.timer);nudge.timer=setTimeout(()=>note.hidden=true,6500);
+}
+document.addEventListener('click',e=>{
+ if(e.target.closest('[data-tab],[data-mode],#private-practice,#practice-topic,#start-practice,#next-question')){
+  if(!panel.hidden)closePip();$('#pip-note').hidden=true;
+ }
+ if(e.target.closest('#make,#example'))setTimeout(()=>{if(plans[mode]?.blocks.some(r=>!r.checked&&r.date<dayAfter(0)))nudge('Need to reschedule?')},0);
+});
+$('#agenda').addEventListener('change',e=>{if(e.target.matches('.session input')&&e.target.checked)nudge('Ready for a recall check?')});
+new MutationObserver(()=>{if(!$('#feedback').hidden)nudge($('#feedback-title').textContent==='Correct.'?'Ready for the next one?':'Want a hint for next time?')}).observe($('#feedback'),{attributes:true,attributeFilter:['hidden']});
