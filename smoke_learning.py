@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory() as folder:
         token=next(k for k,(_,r) in keys.items() if r=='owner')
         try:
             with sync_playwright() as pw:
-                b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+                b=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM'))
                 p=b.new_page(viewport={'width':width,'height':950})
                 errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
                 p.goto(f'http://127.0.0.1:{server.server_port}/#{token}')
