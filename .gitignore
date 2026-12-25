@@ -11,3 +11,4 @@ desktop/mascot.bundle.js
 desktop/dialogue.bundle.js
 hosted/sprite-worker/backend/state/
 *.gguf
+/webchat/public/

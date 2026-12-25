@@ -2,6 +2,10 @@
 
 This branch adds a local-first desktop application. Carryleaf main remains available unchanged.
 
+## Web chat
+
+[Ask Pip browser edition](webchat/README.md) provides animated Pip, course material linking and inactivity-based session clearing without installing the desktop app.
+
 ## Desktop quick start
 Install Node.js 24 and Python 3.10+ (configure STUDYPILOT_PYTHON if needed), then run:
 
